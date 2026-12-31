@@ -1,0 +1,15 @@
+{
+	default_bind 127.0.0.1 [::1]
+}
+
+http://oi.localhost {
+	reverse_proxy 127.0.0.1:18080
+}
+
+http://open-webui.localhost {
+	reverse_proxy 127.0.0.1:18080
+}
+
+http://mlx.localhost {
+	reverse_proxy 127.0.0.1:8080
+}

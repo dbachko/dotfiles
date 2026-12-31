@@ -1,0 +1,8 @@
+#!/bin/sh
+# Global pre-commit check: refuse a commit whose staged changes add a line with the marker.
+# Markdown files are skipped so documentation can mention it.
+marker='NOCOMMI[T]'
+if git diff --cached -U0 --no-color --no-ext-diff -- . ':(exclude)*.md' | grep -E "^\+.*$marker"; then
+  echo "pre-commit: the staged lines above contain the marker. Remove it, or commit with --no-verify." >&2
+  exit 1
+fi

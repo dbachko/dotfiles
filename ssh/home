@@ -1,0 +1,7 @@
+{% if vars.github_ssh_key %}Host github.com
+    IdentitiesOnly yes
+    IdentityFile {{ vars.github_ssh_key }}
+
+{% endif %}Host *
+    UseKeychain yes
+    AddKeysToAgent yes

@@ -1,0 +1,174 @@
+[vars]
+# Your name and email for the git and jj identity. Set both in
+# mise/config.local.toml, which is not tracked.
+git_name = ""
+git_email = ""
+# Path of this machine's SSH key for GitHub. When set, commits are signed with it,
+# pushes to GitHub go over SSH, and ssh offers only this key to github.com.
+github_ssh_key = ""
+terminal_font = "JetBrains Mono"
+terminal_font_size = 14
+terminal_letter_spacing = "0"
+
+[tools]
+node = "lts"
+bun = "latest"
+go = "latest"
+
+[dotfiles]
+"~/.zshrc" = { source = "../zsh/zshrc" }
+"~/.zprofile" = { source = "../zsh/zprofile" }
+"~/.gitconfig" = { source = "../git/config" }
+"~/.config/git/ignore" = { source = "../git/ignore" }
+"~/.config/git/identity" = { source = "../git/identity", mode = "template" }
+"~/.config/git/hooks/nocommit" = { source = "../git/hooks/nocommit" }
+"~/.config/atuin/config.toml" = { source = "../atuin/config.toml" }
+"~/.config/jj/config.toml" = { source = "../jj/config.toml", mode = "template" }
+"~/.vimrc" = { source = "../vim/vimrc" }
+"~/.config/ghostty/config" = { source = "../ghostty/config" }
+"~/.config/ghostty/font" = { source = "../ghostty/font", mode = "template" }
+"~/.config/starship.toml" = { source = "../starship/starship.toml" }
+"~/.ssh/config" = { source = "../ssh/config" }
+
+[bootstrap.repos]
+"~/.oh-my-zsh" = { url = "https://github.com/ohmyzsh/ohmyzsh", depth = 1 }
+"~/.local/share/fzf-tab" = { url = "https://github.com/Aloxaf/fzf-tab", depth = 1 }
+"~/.local/share/fzf-git.sh" = { url = "https://github.com/junegunn/fzf-git.sh", depth = 1 }
+
+[bootstrap.packages]
+"brew:starship" = "latest"
+"brew:zsh-autosuggestions" = "latest"
+"brew:zsh-completions" = "latest"
+"brew:zsh-history-substring-search" = "latest"
+"brew:zsh-syntax-highlighting" = "latest"
+"brew:atuin" = "latest"
+"brew:bat" = "latest"
+"brew:btop" = "latest"
+"brew:direnv" = "latest"
+"brew:dust" = "latest"
+"brew:eza" = "latest"
+"brew:fd" = "latest"
+"brew:fzf" = "latest"
+"brew:hyperfine" = "latest"
+"brew:jq" = "latest"
+"brew:ripgrep" = "latest"
+"brew:sd" = "latest"
+"brew:shellcheck" = "latest"
+"brew:tealdeer" = "latest"
+"brew:tree" = "latest"
+"brew:zoxide" = "latest"
+"brew:gh" = "latest"
+"brew:git-absorb" = "latest"
+"brew:git-delta" = "latest"
+"brew:git-lfs" = "latest"
+"brew:jj" = "latest"
+"brew:lazygit" = "latest"
+"brew:uv" = "latest"
+"brew:deno" = "latest"
+
+[bootstrap.user]
+login_shell = "/bin/zsh"
+
+[bootstrap.hooks]
+post-packages = 'chmod go-w "$(brew --prefix)/share"'
+post-dotfiles = '''mkdir -p ~/.ssh/control ~/.ssh/config.d && chmod 700 ~/.ssh ~/.ssh/control ~/.ssh/config.d{% if vars.github_ssh_key %}; k={{ vars.github_ssh_key }}.pub; if [ -r "$k" ]; then printf "%s %s\n" "{{ vars.git_email }}" "$(cut -d" " -f1,2 "$k")" > ~/.ssh/allowed_signers; fi{% endif %}'''
+pre-defaults = 'd=~/.local/state/macos-defaults/$(date +%Y%m%d-%H%M%S) && mkdir -p "$d" && for p in NSGlobalDomain com.apple.finder com.apple.dock com.apple.screencapture com.apple.desktopservices com.apple.AppleMultitouchTrackpad com.apple.driver.AppleBluetoothMultitouch.trackpad com.apple.ActivityMonitor com.apple.TimeMachine com.apple.TextEdit com.apple.WindowManager com.google.Chrome; do defaults export $p "$d/$p.plist" 2>/dev/null || true; done'
+post-defaults = 'mkdir -p ~/Pictures/Screenshots && defaults write com.apple.screencapture location -string "$HOME/Pictures/Screenshots" && chflags nohidden ~/Library && killall Finder Dock; defaults write com.apple.TextEdit RichText -int 0 2>/dev/null || true # plain text; only works from a terminal with Full Disk Access'
+
+[bootstrap.macos.defaults.NSGlobalDomain]
+KeyRepeat = 2
+InitialKeyRepeat = 15
+ApplePressAndHoldEnabled = false
+AppleKeyboardUIMode = 2
+NSAutomaticCapitalizationEnabled = false
+NSAutomaticQuoteSubstitutionEnabled = false
+NSAutomaticDashSubstitutionEnabled = false
+NSAutomaticPeriodSubstitutionEnabled = false
+NSAutomaticSpellingCorrectionEnabled = false
+NSAutomaticInlinePredictionEnabled = false
+NSNavPanelExpandedStateForSaveMode = true
+NSNavPanelExpandedStateForSaveMode2 = true
+PMPrintingExpandedStateForPrint = true
+PMPrintingExpandedStateForPrint2 = true
+NSDocumentSaveNewDocumentsToCloud = false
+AppleShowAllExtensions = true
+AppleInterfaceStyle = "Dark"
+AppleHighlightColor = "0.764700 0.976500 0.568600 Other"
+NSWindowResizeTime = 0.001
+"com.apple.trackpad.trackpadCornerClickBehavior" = 1
+"com.apple.springing.enabled" = true
+"com.apple.springing.delay" = 2.0
+NSWindowShouldDragOnGesture = true
+AppleSpacesSwitchOnActivate = false
+
+[bootstrap.macos.trackpad]
+tap_to_click = true
+
+[bootstrap.macos.defaults."com.apple.AppleMultitouchTrackpad"]
+TrackpadCornerSecondaryClick = 2
+
+[bootstrap.macos.defaults."com.apple.driver.AppleBluetoothMultitouch.trackpad"]
+TrackpadCornerSecondaryClick = 2
+
+[bootstrap.macos.defaults."com.apple.finder"]
+ShowPathbar = true
+ShowStatusBar = true
+FXPreferredViewStyle = "Nlsv"
+_FXSortFoldersFirst = true
+FXDefaultSearchScope = "SCcf"
+FXEnableExtensionChangeWarning = false
+NewWindowTarget = "PfHm"
+AppleShowAllFiles = true
+QuitMenuItem = true
+_FXShowPosixPathInTitle = true
+FXRemoveOldTrashItems = true
+DisableAllAnimations = true
+WarnOnEmptyTrash = false
+
+[bootstrap.macos.defaults."com.apple.desktopservices"]
+DSDontWriteNetworkStores = true
+DSDontWriteUSBStores = true
+
+[bootstrap.macos.defaults."com.apple.dock"]
+tilesize = 36
+autohide = true
+minimize-to-application = true
+showhidden = true
+autohide-delay = 0.0
+launchanim = false
+mru-spaces = false
+show-recents = false
+autohide-time-modifier = 0.0
+mineffect = "scale"
+expose-animation-duration = 0.1
+wvous-tl-corner = 10
+wvous-tl-modifier = 0
+wvous-tr-corner = 1
+wvous-tr-modifier = 0
+wvous-bl-corner = 11 # Apps (the launcher that replaced Launchpad)
+wvous-bl-modifier = 0
+wvous-br-corner = 1
+wvous-br-modifier = 0
+
+[bootstrap.macos.defaults."com.apple.screencapture"]
+type = "png"
+disable-shadow = true
+
+[bootstrap.macos.defaults."com.apple.WindowManager"]
+EnableTiledWindowMargins = false
+
+[bootstrap.macos.defaults."com.apple.ActivityMonitor"]
+OpenMainWindow = true
+IconType = 6
+ShowCategory = 100
+SortColumn = "CPUUsage"
+SortDirection = 0
+DiskGraphType = 1
+NetworkGraphType = 1
+
+[bootstrap.macos.defaults."com.apple.TimeMachine"]
+DoNotOfferNewDisksForBackup = true
+
+[bootstrap.macos.defaults."com.google.Chrome"]
+AppleEnableSwipeNavigateWithScrolls = false
+AppleEnableMouseSwipeNavigateWithScrolls = false

@@ -1,0 +1,49 @@
+format = "$username$hostname$directory$git_branch$git_state$git_status$cmd_duration$status$line_break$character"
+
+[username]
+format = "[$user]($style) at "
+style_user = "bold 9"
+
+[hostname]
+format = "[$hostname]($style) in "
+style = "bold 172"
+
+[directory]
+style = "bold 190"
+truncation_length = 4
+truncate_to_repo = false
+
+[git_branch]
+format = "on [$branch]($style)"
+style = "bold 141"
+
+[git_status]
+format = "[$all_status$ahead_behind]($style) "
+style = "37"
+modified = "*"
+staged = "+"
+untracked = "?"
+deleted = "x"
+renamed = "»"
+stashed = ""
+
+[cmd_duration]
+format = "took [$duration]($style) "
+
+[status]
+disabled = false
+format = "[$symbol$status]($style)"
+symbol = "✗"
+not_found_symbol = "?"
+not_executable_symbol = "!"
+sigint_symbol = "^C "
+signal_symbol = "sig "
+map_symbol = true
+pipestatus = true
+pipestatus_separator = " | "
+pipestatus_format = "\\[$pipestatus\\]"
+pipestatus_segment_format = "[$symbol$status]($style)"
+
+[character]
+success_symbol = "[\\$](8)"
+error_symbol = "[\\$](124)"

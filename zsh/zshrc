@@ -1,0 +1,125 @@
+export DOTFILES="${${(%):-%x}:A:h:h}"
+export EDITOR="vim"
+export VISUAL="$EDITOR"
+export LANG="en_US.UTF-8"
+export PAGER="less"
+export LESS="-R"
+export LS_COLORS="di=1;36:ln=35:so=32:pi=33:ex=31:bd=34;46:cd=34;43:su=30;41:sg=30;46:tw=30;42:ow=30;43"
+export LSCOLORS="Gxfxcxdxbxegedabagacad"
+export BAT_STYLE="plain"
+export BAT_THEME_LIGHT="Catppuccin Latte"
+export BAT_THEME_DARK="Catppuccin Mocha"
+export FZF_DEFAULT_COMMAND="fd --type f"
+export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
+export FZF_CTRL_T_OPTS="--preview 'bat --color=always {}'"
+if (( $+commands[bat] )); then
+  export MANPAGER="bat -plman"
+else
+  export MANPAGER="less -X"
+fi
+
+mkdir -p "$HOME/.cache/zsh"
+: ${HOMEBREW_PREFIX:=/opt/homebrew}
+
+setopt AUTO_CD AUTO_PUSHD PUSHD_IGNORE_DUPS PUSHD_SILENT PUSHD_MINUS
+setopt INTERACTIVE_COMMENTS LONG_LIST_JOBS NO_BEEP NO_FLOW_CONTROL
+setopt COMPLETE_IN_WORD ALWAYS_TO_END
+
+HISTFILE="$HOME/.zsh_history"
+HISTSIZE=100000
+SAVEHIST=100000
+setopt EXTENDED_HISTORY SHARE_HISTORY HIST_EXPIRE_DUPS_FIRST HIST_IGNORE_ALL_DUPS HIST_IGNORE_SPACE HIST_REDUCE_BLANKS HIST_VERIFY
+
+# Completion. Plugin folders go on fpath before compinit so their completions are found.
+omz="$HOME/.oh-my-zsh"
+omz_plugins=(git sudo extract)
+fpath=("$HOMEBREW_PREFIX/share/zsh-completions" $fpath)
+for p in $omz_plugins; do [[ -d $omz/plugins/$p ]] && fpath+=("$omz/plugins/$p"); done
+autoload -Uz compinit bashcompinit colors
+compinit -i -d "$HOME/.cache/zsh/zcompdump"
+bashcompinit
+colors
+zmodload zsh/complist
+
+zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}' 'r:|[._-]=* r:|=*'
+zstyle ':completion:*' menu select
+zstyle ':completion:*' special-dirs true
+zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
+zstyle ':completion:*' use-cache yes
+zstyle ':completion:*' cache-path "$HOME/.cache/zsh/compcache"
+zstyle ':completion:*:cd:*' tag-order local-directories directory-stack path-directories
+zstyle ':completion:*:*:*:*:processes' command "ps -u $USERNAME -o pid,user,comm -w -w"
+zstyle ':completion:*:*:kill:*:processes' list-colors '=(#b) #([0-9]#) ([0-9a-z-]#)*=01;34=0=01'
+unsetopt LIST_AMBIGUOUS
+
+# oh-my-zsh without the framework: only these plugins, from the clone mise keeps in ~/.oh-my-zsh.
+if [[ -d $omz ]]; then
+  source "$omz/lib/git.zsh"
+  for p in $omz_plugins; do source "$omz/plugins/$p/$p.plugin.zsh"; done
+fi
+unset omz omz_plugins p
+
+# Keys (emacs mode). Home, End and Delete are listed in both of the forms terminals send.
+bindkey -e
+bindkey ' ' magic-space
+bindkey '^[[H' beginning-of-line
+bindkey '^[OH' beginning-of-line
+bindkey '^[[F' end-of-line
+bindkey '^[OF' end-of-line
+bindkey '^[[3~' delete-char
+bindkey '^[[5~' up-line-or-history
+bindkey '^[[6~' down-line-or-history
+bindkey '^[[Z' reverse-menu-complete
+bindkey '^[[1;3D' backward-word
+bindkey '^[[1;3C' forward-word
+bindkey '^[[1;5D' backward-word
+bindkey '^[[1;5C' forward-word
+bindkey '^[[3;3~' kill-word
+bindkey '^[[3;5~' kill-word
+bindkey '^[m' copy-prev-shell-word
+bindkey '^[w' kill-region
+bindkey -M menuselect '^o' accept-and-infer-next-history
+autoload -Uz edit-command-line url-quote-magic bracketed-paste-magic
+zle -N edit-command-line
+zle -N self-insert url-quote-magic
+zle -N bracketed-paste bracketed-paste-magic
+bindkey '^X^E' edit-command-line
+
+source "$DOTFILES/zsh/aliases.zsh"
+source "$DOTFILES/zsh/functions.zsh"
+
+# fzf-tab has to load after compinit and before fzf and the widget-wrapping plugins below.
+[[ -r "$HOME/.local/share/fzf-tab/fzf-tab.plugin.zsh" ]] && source "$HOME/.local/share/fzf-tab/fzf-tab.plugin.zsh"
+zstyle ':fzf-tab:complete:cd:*' fzf-preview 'eza -1 --color=always --icons=auto $realpath'
+
+(( $+commands[mise] ))     && eval "$(mise activate zsh)"
+(( $+commands[starship] )) && eval "$(starship init zsh)"
+(( $+commands[zoxide] ))   && eval "$(zoxide init zsh)"
+(( $+commands[direnv] ))   && eval "$(direnv hook zsh)"
+(( $+commands[fzf] ))      && source <(fzf --zsh)
+[[ -r "$HOME/.local/share/fzf-git.sh/fzf-git.sh" ]] && source "$HOME/.local/share/fzf-git.sh/fzf-git.sh"
+
+# atuin takes Ctrl-R from fzf; the arrow keys stay with history-substring-search.
+if (( $+commands[atuin] )); then
+  export ATUIN_NOBIND=true
+  eval "$(atuin init zsh)"
+  bindkey '^r' atuin-search
+fi
+
+plugin() { [[ -r "$HOMEBREW_PREFIX/share/$1/$1.zsh" ]] && source "$HOMEBREW_PREFIX/share/$1/$1.zsh"; }
+
+ZSH_AUTOSUGGEST_STRATEGY=(history completion)
+plugin zsh-autosuggestions
+plugin zsh-syntax-highlighting
+plugin zsh-history-substring-search
+if (( $+functions[history-substring-search-up] )); then
+  bindkey '^[[A' history-substring-search-up
+  bindkey '^[[B' history-substring-search-down
+  # Some terminals and tools switch to application mode, where the arrows send these instead.
+  [[ -n ${terminfo[kcuu1]} ]] && bindkey "${terminfo[kcuu1]}" history-substring-search-up
+  [[ -n ${terminfo[kcud1]} ]] && bindkey "${terminfo[kcud1]}" history-substring-search-down
+  HISTORY_SUBSTRING_SEARCH_ENSURE_UNIQUE=1
+fi
+unfunction plugin
+
+[[ -r "$HOME/.zshrc.local" ]] && source "$HOME/.zshrc.local"

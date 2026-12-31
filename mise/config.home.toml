@@ -1,0 +1,61 @@
+[vars]
+github_ssh_key = "~/.ssh/id_ed25519"
+# Hugging Face repo (or local path) of the model to serve. Set it per machine in
+# mise/config.local.toml, which is not tracked.
+mlx_model = ""
+terminal_font = "Fira Code"
+terminal_font_size = 13
+
+[tools]
+"pypi:mlx-lm" = "latest"
+"pypi:huggingface-hub" = "latest"
+
+[dotfiles]
+"~/.local/bin/mlx-lm-server" = { source = "../local-ai/bin/mlx-lm-server" }
+"~/.local/bin/open-webui" = { source = "../local-ai/bin/open-webui" }
+"~/.local/bin/local-services" = { source = "../local-ai/bin/local-services" }
+"~/.ssh/config.d/profile" = { source = "../ssh/home", mode = "template" }
+"~/.config/local-ai" = { source = "../local-ai" }
+
+# The model server, started on demand with `mlx-lm-server start`.
+[bootstrap.macos.launchd.agents.mlx-lm-server]
+program = "~/.local/share/mise/shims/mlx_lm.server"
+args = ["--model", "{{ vars.mlx_model }}", "--host", "127.0.0.1", "--port", "8080"]
+run_at_load = false
+working_directory = "~"
+stdout_path = "~/Library/Logs/mlx-lm-server.log"
+stderr_path = "~/Library/Logs/mlx-lm-server.log"
+
+# Open WebUI. ~/.config/local-ai is a link to local-ai/ in this repo (see [dotfiles]).
+[bootstrap.compose.open-webui]
+project_dir = "{{ env.HOME }}/.config/local-ai"
+files = ["compose.yaml"]
+
+[bootstrap.packages]
+"brew-cask:font-fira-code" = "latest"
+"brew-cask:font-hack-nerd-font" = "latest"
+
+"brew-cask:tailscale-app" = "latest"
+"brew-cask:discord" = "latest"
+"brew-cask:obsidian" = "latest"
+"brew-cask:visual-studio-code" = "latest"
+"brew-cask:orbstack" = "latest"
+"brew-cask:vlc" = "latest"
+"brew-cask:transmission" = "latest"
+"brew-cask:grandperspective" = "latest"
+"brew-cask:imageoptim" = "latest"
+
+"brew:ffmpeg" = "latest"
+"brew:yt-dlp" = "latest"
+"brew:exiftool" = "latest"
+"brew:watchexec" = "latest"
+"brew:entr" = "latest"
+"brew:mkcert" = "latest"
+
+"brew-cask:codex" = "latest"
+"brew-cask:claude-code" = "latest"
+"brew:opencode" = "latest"
+
+"brew:caddy" = "latest"
+"brew:dnsmasq" = "latest"
+"brew:llm" = "latest"

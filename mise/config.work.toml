@@ -1,0 +1,19 @@
+[vars]
+terminal_font = "Iosevka"
+terminal_font_size = 16
+terminal_letter_spacing = "7%"
+
+[bootstrap.packages]
+"brew-cask:1password-cli" = "latest"
+"brew-cask:gcloud-cli" = "latest"
+"brew-cask:font-iosevka" = "latest"
+
+"brew:cmake" = "latest"
+"brew:coreutils" = "latest"
+"brew:gradle" = "latest"
+"brew:pv" = "latest"
+"brew:python@3.12" = "latest"
+"brew:python@3.13" = "latest"
+"brew:scons" = "latest"
+"brew:squashfs" = "latest"
+"brew-cask:copilot-cli" = "latest"

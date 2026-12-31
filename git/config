@@ -1,0 +1,101 @@
+[alias]
+	s = status
+	co = checkout
+	c = commit -am
+	amend = commit --amend --all --no-edit
+	undocommit = reset HEAD~
+	fpush = push --force-with-lease
+	cp = cherry-pick
+	lg = log --graph --pretty=format:'%C(red)%h%C(reset) -%C(yellow)%d%C(reset) %s %C(green)(%ad) %C(bold blue)<%an>%C(reset)' --abbrev-commit
+	mainormaster = !git rev-parse --abbrev-ref origin/HEAD | sed 's|^origin/||'
+	diffbase = !git merge-base origin/$(git mainormaster) HEAD
+	db = !git diff $(git diffbase)
+
+[core]
+	precomposeUnicode = true
+	pager = /opt/homebrew/bin/delta
+
+[delta]
+	navigate = true
+	syntax-theme = base16
+	hyperlinks = true
+	file-style = bold yellow ul
+	file-decoration-style = yellow ol ul
+	hunk-header-decoration-style = blue
+
+[interactive]
+	diffFilter = delta --color-only
+
+[diff]
+	algorithm = histogram
+	colorMoved = plain
+	renames = copies
+	mnemonicPrefix = true
+	submodule = log
+
+[merge]
+	conflictstyle = zdiff3
+
+[init]
+	defaultBranch = main
+
+[log]
+	date = human
+
+[branch]
+	sort = -committerdate
+
+[tag]
+	sort = version:refname
+
+[help]
+	autocorrect = prompt
+
+[push]
+	followTags = true
+	autoSetupRemote = true
+
+[fetch]
+	prune = true
+	pruneTags = true
+	all = true
+
+[pull]
+	rebase = true
+
+[rebase]
+	autoSquash = true
+	autoStash = true
+	updateRefs = true
+	missingCommitsCheck = error
+
+[rerere]
+	enabled = true
+	autoupdate = true
+
+[commit]
+	verbose = true
+
+[stash]
+	showPatch = true
+	index = true
+
+[column]
+	ui = auto
+
+[advice]
+	detachedHead = false
+
+[hook "nocommit"]
+	event = pre-commit
+	command = ~/.config/git/hooks/nocommit
+
+[filter "lfs"]
+	clean = git-lfs clean -- %f
+	smudge = git-lfs smudge -- %f
+	process = git-lfs filter-process
+	required = true
+
+[include]
+	path = ~/.config/git/identity
+	path = ~/.gitconfig.local

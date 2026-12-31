@@ -1,0 +1,4 @@
+[user]
+{% if vars.git_name %}name = "{{ vars.git_name }}"
+{% endif %}{% if vars.git_email %}email = "{{ vars.git_email }}"
+{% endif %}

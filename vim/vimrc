@@ -1,0 +1,6 @@
+set nocompatible
+set number hlsearch incsearch ignorecase smartcase
+set mouse=a backspace=indent,eol,start
+set expandtab shiftwidth=2 softtabstop=2 autoindent
+syntax on
+filetype plugin indent on

@@ -1,0 +1,17 @@
+[user]
+{% if vars.git_name %}	name = {{ vars.git_name }}
+{% endif %}{% if vars.git_email %}	email = {{ vars.git_email }}
+{% endif %}{% if vars.github_ssh_key %}	signingkey = {{ vars.github_ssh_key }}.pub
+
+[gpg]
+	format = ssh
+
+[gpg "ssh"]
+	allowedSignersFile = ~/.ssh/allowed_signers
+
+[commit]
+	gpgsign = true
+
+[url "git@github.com:"]
+	pushInsteadOf = https://github.com/
+{% endif %}

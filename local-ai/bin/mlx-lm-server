@@ -1,0 +1,208 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# The LaunchAgent itself is declared in mise/config.home.toml and installed by
+# `mise bootstrap`. This script only starts, stops and inspects it.
+label="dev.mise.mlx-lm-server"
+host="127.0.0.1"
+port="8080"
+log_file="$HOME/Library/Logs/mlx-lm-server.log"
+api_url="http://$host:$port/v1/models"
+user_id="$(id -u)"
+service_target="gui/$user_id/$label"
+
+usage() {
+  cat >&2 <<'EOF'
+Usage: mlx-lm-server <command>
+
+Commands:
+  start|up       Start the server (LaunchAgent dev.mise.mlx-lm-server)
+  stop           Stop the server
+  restart        Stop, then start
+  status|ps      Show launchd, listener, and API status
+  logs           Follow server logs
+  test           Query /v1/models
+  run            Run mlx_lm.server in the foreground instead of under launchd
+
+The model is mlx_model under [vars] in ~/.config/mise/config.local.toml
+(not tracked). After changing it, apply and restart:
+  mise bootstrap macos launchd-agents apply && mlx-lm-server restart
+
+Environment (for `run` only):
+  MLX_LM_MODEL   Hugging Face repo or local model path
+  MLX_LM_PORT    Bind port, default 8080
+EOF
+}
+
+api_is_serving() {
+  curl --noproxy '*' --silent --show-error --max-time 5 "$api_url" >/dev/null 2>&1
+}
+
+listener_pid() {
+  command -v lsof >/dev/null 2>&1 || return 1
+  lsof -tiTCP:"$port" -sTCP:LISTEN -a -nP 2>/dev/null | head -n 1
+}
+
+is_agent_loaded() {
+  launchctl print "$service_target" >/dev/null 2>&1
+}
+
+print_listener() {
+  local pid
+  pid="$(listener_pid || true)"
+  if [ -n "$pid" ]; then
+    echo "Listener pid: $pid"
+  fi
+}
+
+# The server can take a while to exit after TERM; wait up to 10s for the port to free up.
+wait_until_stopped() {
+  local _
+  for _ in {1..50}; do
+    if [ -z "$(listener_pid || true)" ] && ! api_is_serving; then
+      return 0
+    fi
+    sleep 0.2
+  done
+  return 1
+}
+
+# Earlier versions of this script installed their own agent; remove it if it is still around.
+remove_legacy_agents() {
+  local plist old_label
+  for plist in "$HOME"/Library/LaunchAgents/*.mlx-lm-server.plist; do
+    [ -e "$plist" ] || continue
+    old_label="$(basename "$plist" .plist)"
+    [ "$old_label" = "$label" ] && continue
+    launchctl bootout "gui/$user_id/$old_label" >/dev/null 2>&1 || true
+    rm -f "$plist"
+    echo "Removed old LaunchAgent: $old_label"
+  done
+}
+
+configured_model() {
+  mise config get vars.mlx_model 2>/dev/null || true
+}
+
+# The agent's arguments are rendered from the mise config, so an unset model
+# would start the server with an empty --model.
+require_model() {
+  if [ -z "$(configured_model)" ]; then
+    cat >&2 <<'HINT'
+No model is set. Add one to ~/.config/mise/config.local.toml:
+  [vars]
+  mlx_model = "owner/model-name"
+then run: mise bootstrap macos launchd-agents apply
+HINT
+    exit 1
+  fi
+}
+
+require_agent() {
+  if ! is_agent_loaded; then
+    echo "LaunchAgent is not loaded: $label" >&2
+    echo "Install it with: mise bootstrap macos launchd-agents apply" >&2
+    exit 1
+  fi
+}
+
+start_server() {
+  remove_legacy_agents
+  if api_is_serving; then
+    echo "mlx_lm.server API is already reachable on $api_url"
+    print_listener
+    return
+  fi
+
+  require_model
+  require_agent
+  launchctl kickstart "$service_target"
+  echo "Starting mlx_lm.server on http://$host:$port"
+  echo "Logs: $log_file"
+}
+
+stop_server() {
+  if is_agent_loaded; then
+    launchctl kill TERM "$service_target" >/dev/null 2>&1 || true
+    if wait_until_stopped; then
+      echo "Stopped launchd service: $label"
+      return
+    fi
+  else
+    echo "LaunchAgent is not loaded: $label"
+  fi
+
+  if api_is_serving; then
+    echo "An API is still reachable on $api_url."
+    print_listener
+  fi
+}
+
+status_server() {
+  local pid
+  if is_agent_loaded; then
+    echo "LaunchAgent loaded: $label"
+  else
+    echo "LaunchAgent not loaded: $label"
+  fi
+
+  pid="$(listener_pid || true)"
+  if [ -n "$pid" ]; then
+    echo "Listener pid on port $port: $pid"
+  else
+    echo "No listener on port $port"
+  fi
+
+  if api_is_serving; then
+    echo "API reachable: $api_url"
+    curl --noproxy '*' --silent --show-error --max-time 5 "$api_url"
+    printf '\n'
+  else
+    echo "API not reachable: $api_url"
+  fi
+}
+
+run_foreground() {
+  local mlx_bin model
+  mlx_bin="$(mise which mlx_lm.server 2>/dev/null || command -v mlx_lm.server || true)"
+  if [ -z "$mlx_bin" ] || [ ! -x "$mlx_bin" ]; then
+    echo "mlx_lm.server is not installed. Install it with: mise install pypi:mlx-lm" >&2
+    exit 1
+  fi
+  model="${MLX_LM_MODEL:-$(configured_model)}"
+  if [ -z "$model" ]; then
+    echo "Set MLX_LM_MODEL, or mlx_model under [vars] in ~/.config/mise/config.local.toml." >&2
+    exit 1
+  fi
+  exec "$mlx_bin" --model "$model" --host "$host" --port "${MLX_LM_PORT:-$port}"
+}
+
+case "${1:-}" in
+  start | up)
+    start_server
+    ;;
+  stop)
+    stop_server
+    ;;
+  restart)
+    stop_server
+    start_server
+    ;;
+  status | ps)
+    status_server
+    ;;
+  logs)
+    touch "$log_file"
+    tail -f "$log_file"
+    ;;
+  test)
+    curl --noproxy '*' --fail --show-error "$api_url"
+    ;;
+  run)
+    run_foreground
+    ;;
+  *)
+    usage
+    exit 2
+    ;;
+esac

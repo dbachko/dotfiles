@@ -1,0 +1,3 @@
+font-family = "{{ vars.terminal_font }}"
+font-size = {{ vars.terminal_font_size }}
+adjust-cell-width = {{ vars.terminal_letter_spacing }}

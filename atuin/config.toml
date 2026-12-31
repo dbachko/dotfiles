@@ -1,0 +1,2 @@
+# Homebrew handles updates, so atuin does not need to check for them.
+update_check = false
